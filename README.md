@@ -53,8 +53,17 @@ DB와 앱을 Docker로 함께 실행하려면 `.env.example`을 `.env`로 복사
 
 ```powershell
 Copy-Item .env.example .env
-docker compose up --build
+docker compose up --build -d
 ```
+
+앱이 시작되면 <http://localhost:8080/actuator/health>에서 상태가 `UP`인지 확인합니다.
+기본 DB 계정 `workforce`를 사용하는 새 시연 DB에서 아래 명령을 한 번 실행합니다.
+
+```powershell
+docker compose exec -T db psql -U workforce -d workforce -v ON_ERROR_STOP=1 -f /demo/workforce_seed.sql
+```
+
+<http://localhost:8080>의 대시보드에서 적재 결과를 확인합니다. PostgreSQL 데이터는 Docker 볼륨에 저장되므로 컨테이너를 다시 시작해도 유지됩니다.
 
 서버의 컨테이너 실행 환경과 PostgreSQL이 있으면 같은 이미지를 배포할 수 있습니다. 현재 외부 서버 배포는 하지 않았습니다. 배포 전 인증·접근권한 기능을 구현해야 합니다.
 
