@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${info.number} + ' | SI 업무 관리'">데모 시나리오 | SI 업무 관리</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-header">
+    <div class="page-shell header-content">
+        <a class="brand brand-link" th:href="@{/}" href="/"><span class="brand-mark" aria-hidden="true">SI</span> 업무 관리</a>
+        <nav class="nav-links" aria-label="주요 화면">
+            <a th:href="@{/}" href="/">업무 현황</a>
+            <th:block th:replace="~{fragments/scenario-links :: links(${active})}"></th:block>
+        </nav>
+    </div>
+</header>
+
+<main id="main" class="page-shell">
+    <section class="page-intro" aria-labelledby="page-title">
+        <p class="eyebrow" th:text="${info.number}">시나리오</p>
+        <div class="title-line">
+            <h1 id="page-title" th:text="${info.title}">시나리오 제목</h1>
+            <span class="scope-badge">데모 시나리오</span>
+        </div>
+        <p class="intro-description" th:text="${info.situation}"></p>
+    </section>
+
+    <details class="scenario-info scenario-disclosure">
+        <summary>시나리오 설명 보기</summary>
+        <dl class="info-list">
+            <dt>배경</dt><dd th:text="${info.background}">배경</dd>
+            <dt>사용자</dt><dd th:text="${info.actor}">사용자</dd>
+            <dt>수행 절차</dt>
+            <dd><ol class="step-list"><li th:each="step : ${info.steps}" th:text="${step}">절차</li></ol></dd>
+            <dt>기대 결과</dt><dd th:text="${info.expected}">기대 결과</dd>
+            <dt>사용 테이블</dt>
+            <dd><ul class="table-list"><li th:each="table : ${info.tables}" th:text="${table}">테이블</li></ul></dd>
+        </dl>
+    </details>
+
+    <form class="period-form" th:action="@{/scenarios/{key}(key=${active})} + '#result-title'" method="get">
+        <input type="hidden" name="run" value="true">
+        <th:block th:if="${periodForm}">
+            <label>조회 시작일 <input type="date" name="from" th:value="${from}" required></label>
+            <label>조회 종료일 <input type="date" name="to" th:value="${to}" required></label>
+        </th:block>
+        <button type="submit">조회</button>
+    </form>
+    <p class="form-error" th:if="${error}" th:text="${error}" role="alert">오류</p>
+
+    <th:block th:if="${result != null}">
+        <th:block th:replace="~{fragments/scenario-result :: rows(${result}, '조회 결과', null)}"></th:block>
+        <details class="sql-panel">
+            <summary class="sql-heading">실행 SQL 보기</summary>
+            <p class="perf-detail" th:if="${periodForm}">
+                :from_at = 조회 시작일 00:00, :to_at = 조회 종료일 다음 날 00:00
+            </p>
+            <pre class="sql-block"><code th:text="${sql}">SELECT ...</code></pre>
+        </details>
+    </th:block>
+</main>
+
+<footer class="page-shell site-footer">데이터베이스설계 팀 프로젝트 · SI 업무 관리</footer>
+</body>
+</html>

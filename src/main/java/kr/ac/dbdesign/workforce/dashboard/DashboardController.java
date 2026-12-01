@@ -1,5 +1,7 @@
 package kr.ac.dbdesign.workforce.dashboard;
 
+import java.security.Principal;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,7 +16,8 @@ public class DashboardController {
     }
 
     @GetMapping("/")
-    public String index(Model model) {
+    public String index(Model model, Principal principal) {
+        model.addAttribute("signedIn", principal != null);
         model.addAttribute("dashboard", dashboardService.loadDashboard());
         return "index";
     }

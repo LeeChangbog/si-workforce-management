@@ -39,7 +39,8 @@ class SchemaIntegrationTest {
 
         assertThat(tables.stream().filter(name -> !name.equals("flyway_schema_history")).toList())
                 .containsExactlyInAnyOrderElementsOf(Set.of(
-                "employee", "developer", "non_developer", "access_role", "employee_role",
+                "employee", "developer", "marketing_employee", "management_employee", "rnd_employee",
+                "access_role", "employee_role",
                 "client", "client_contact", "client_competition", "project", "project_participation", "job_role",
                 "assignment_history", "skill", "employee_skill", "external_career",
                 "project_evaluation", "customer_evaluation", "pm_evaluation", "peer_evaluation",
@@ -50,9 +51,9 @@ class SchemaIntegrationTest {
     @Test
     void parentReferencesRejectOrphanProjectsAndDevelopers() {
         assertIntegrityState(() -> jdbc.update("""
-                insert into project(project_id, project_name, start_on, end_on, project_status, client_id)
-                values (?, 'Orphan project', date '2026-01-01', null, 'PLANNED', ?)
-                """, nextId(), 8_999_999L), "23503", "23506");
+                insert into project(project_id, project_name, start_on, end_on, project_status, client_id, contact_id)
+                values (?, 'Orphan project', date '2026-01-01', null, 'PLANNED', ?, ?)
+                """, nextId(), 8_999_999L, 8_999_999L), "23503", "23506");
 
         assertIntegrityState(() -> jdbc.update("""
                 insert into developer(employee_id, tech_grade) values ('NO-SUCH-EMPLOYEE', 'SENIOR')
@@ -86,8 +87,8 @@ class SchemaIntegrationTest {
     void developerAndNonDeveloperMayHaveZeroOrSeveralExternalCareers() {
         String developer = createEmployee();
         jdbc.update("insert into developer(employee_id, tech_grade) values (?, 'SENIOR')", developer);
-        String nonDeveloper = createEmployee("NONDEV");
-        jdbc.update("insert into non_developer(employee_id, department_name) values (?, '경영관리')", nonDeveloper);
+        String nonDeveloper = createEmployee("MGMT");
+        jdbc.update("insert into management_employee(employee_id, duty_area) values (?, '회계')", nonDeveloper);
 
         for (String employee : new String[]{developer, nonDeveloper}) {
             assertThat(jdbc.queryForObject(
@@ -185,10 +186,11 @@ class SchemaIntegrationTest {
         long project = nextId();
         long participation = nextId();
         jdbc.update("insert into client(client_id, client_name, business_no) values (?, 'Integrity test client', ?)", client, "TEST-" + client);
+        jdbc.update("insert into client_contact(contact_id, contact_name, email, client_id) values (?, 'Integrity contact', 'contact@example.invalid', ?)", client, client);
         jdbc.update("""
-                insert into project(project_id, project_name, start_on, end_on, project_status, client_id)
-                values (?, 'Integrity test project', date '2026-01-01', date '2026-11-01', 'COMPLETED', ?)
-                """, project, client);
+                insert into project(project_id, project_name, start_on, end_on, project_status, client_id, contact_id)
+                values (?, 'Integrity test project', date '2026-01-01', date '2026-11-01', 'COMPLETED', ?, ?)
+                """, project, client, client);
         jdbc.update("insert into project_participation(participation_id, employee_id, project_id) values (?, ?, ?)", participation, employee, project);
         return new Participant(employee, project, participation);
     }

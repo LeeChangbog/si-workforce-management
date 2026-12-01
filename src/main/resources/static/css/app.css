@@ -99,3 +99,59 @@ tbody tr:hover { background: #fbfdfc; }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
 }
+
+/* 데모 시나리오 화면 */
+.brand-link { color: inherit; text-decoration: none; }
+.nav-links { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; font-weight: 600; }
+.nav-links a { color: var(--muted); text-decoration: none; padding-bottom: 3px; border-bottom: 2px solid transparent; }
+.nav-links a:hover { color: var(--ink); }
+.nav-links a.nav-current { color: var(--accent); border-bottom-color: var(--accent); }
+.scenario-info { margin-bottom: 24px; padding: 22px 28px; border: 1px solid var(--line); background: var(--surface); }
+.info-list { display: grid; grid-template-columns: 110px 1fr; gap: 12px 20px; margin: 0; font-size: 14px; }
+.info-list dt { color: var(--muted); font-weight: 600; }
+.info-list dd { margin: 0; }
+.step-list, .table-list { margin: 0; padding-left: 20px; }
+.step-list li, .table-list li { margin-bottom: 4px; }
+.sql-panel { margin-bottom: 24px; border: 1px solid var(--line); background: var(--surface); }
+.sql-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px 28px; border-bottom: 1px solid var(--line); }
+.sql-heading h2 { margin: 0; font-size: 17px; }
+.sql-block { margin: 0; padding: 20px 28px; overflow-x: auto; background: #1f2a2e; color: #e8f0ee; font-size: 12.5px; line-height: 1.6; }
+.period-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-bottom: 24px; font-size: 13px; }
+.period-form label { display: grid; gap: 6px; color: var(--muted); font-weight: 600; }
+.period-form input { padding: 8px 10px; border: 1px solid var(--line); font: inherit; color: var(--ink); }
+.period-form button { padding: 9px 22px; border: 0; background: var(--accent); color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.form-error { margin-bottom: 24px; color: #b3261e; font-weight: 600; }
+.result-table td { white-space: nowrap; }
+@media (max-width: 720px) {
+    .info-list { grid-template-columns: 1fr; gap: 4px; }
+    .info-list dd { margin-bottom: 10px; }
+}
+
+.login-shell { max-width: 480px; padding-top: 48px; }
+.login-form { display: grid; gap: 10px; }
+.login-form button { justify-self: start; margin-top: 6px; }
+.nav-links button { color: inherit; background: none; border: 0; font: inherit; cursor: pointer; }
+
+.scenario-menu { position: relative; }
+.scenario-menu > a { display: block; }
+.scenario-submenu { position: absolute; z-index: 5; top: 100%; left: 0; display: none;
+    min-width: 150px; padding: 6px; background: var(--surface); border: 1px solid var(--line); }
+.scenario-menu:hover .scenario-submenu, .scenario-menu:focus-within .scenario-submenu { display: grid; }
+.scenario-submenu a { white-space: nowrap; padding: 8px 10px; }
+.scenario-submenu a:hover, .scenario-submenu a:focus-visible { background: var(--bg, #f1f5f4); }
+.perf-switch { display: flex; gap: 12px; margin-top: 14px; }
+.perf-switch a { padding: 8px 12px; border: 1px solid var(--line); color: var(--ink); }
+.perf-switch a[aria-current="page"] { background: var(--accent); color: white; }
+.perf-detail { margin: 12px 22px; line-height: 1.6; }
+.perf-method { margin-top: 24px; }
+.perf-method summary { cursor: pointer; }
+@media (hover: none) {
+    .scenario-menu .scenario-submenu { position: static; display: flex; flex-wrap: wrap; gap: 4px;
+        min-width: 0; padding: 0; border: 0; }
+    .scenario-submenu a { padding: 3px 4px; font-size: 12px; }
+}
+
+.scenario-disclosure { margin: 18px 0; }
+.scenario-disclosure > summary, details > .sql-heading { cursor: pointer; font-weight: 700; }
+.scenario-disclosure > .contrast-heading { border: 1px solid var(--line); background: var(--surface); }
+.scenario-info[open] > summary { margin-bottom: 14px; }

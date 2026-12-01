@@ -1,0 +1,30 @@
+    <section class="content-panel" xmlns:th="http://www.thymeleaf.org" th:fragment="rows(result, heading, note)" aria-labelledby="result-title">
+        <div class="section-heading">
+            <div>
+                <h2 id="result-title" th:text="${heading}">조회 결과</h2>
+            </div>
+            <p class="section-note">
+                <span th:text="${result.count()}">0</span>건 · 조회 시간 <span th:text="${#numbers.formatDecimal(result.elapsedMillis(), 1, 'NONE', 3, 'POINT')}">0</span> ms
+            </p>
+        </div>
+
+        <p class="perf-detail" th:if="${note != null}" th:text="${note}"></p>
+
+        <div class="empty-state" th:if="${result.rows().isEmpty()}">
+            <h3>조회 결과가 없습니다</h3>
+            <p>시연 데이터를 적재했는지, 조회 조건이 맞는지 확인하세요.</p>
+        </div>
+
+        <div class="table-container" th:unless="${result.rows().isEmpty()}">
+            <table class="result-table">
+                <thead>
+                <tr><th scope="col" th:each="header : ${result.headers()}" th:text="${header}">컬럼</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${result.rows()}">
+                    <td th:each="cell : ${row}" th:text="${cell}">값</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
