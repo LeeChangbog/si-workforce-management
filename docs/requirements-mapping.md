@@ -4,9 +4,9 @@
 
 | 요구사항 | 설계의 주요 테이블 | 현재 MVP | 후속 구현 |
 |---|---|---|---|
-| URQ001 조직 및 업무 현황 | `employee`, `developer`, `non_developer`, `project` | 사원·프로젝트 전체 건수 조회 | 업무 규모에 맞는 가상 시연 데이터 |
+| URQ001 조직 및 업무 현황 | `employee`, `developer`, `marketing_employee`, `management_employee`, `rnd_employee`, `project` | 사원·프로젝트 전체 건수 조회 | 업무 규모에 맞는 가상 시연 데이터 |
 | URQ002 프로젝트 정보 | `project`, `client` | 최근 착수 프로젝트 20개와 발주처·기간·상태 조회 | 프로젝트 등록·수정·검색 |
-| URQ003 직원·경력·기술 | `employee`, `developer`, `non_developer`, `external_career`, `skill`, `employee_skill` | 사원 전체 건수 조회 | 사원 상세·기술·경력 관리 |
+| URQ003 직원·경력·기술 | `employee`, 사원 하위유형 4개, `external_career`, `skill`, `employee_skill` | 사원 전체 건수 조회 | 사원 상세·기술·경력 관리 |
 | URQ004 회원 관리 | `employee` | 설계 반영 | 회원가입, 사번 자동 발급, 로그인 ID 중복 안내, 본인 정보 수정 |
 | URQ005 투입 관리 | `project_participation`, `assignment_history`, `job_role` | 설계 반영 | 직무·투입 기간 등록 및 검증 |
 | URQ006 현재 투입 현황 | `project`, `project_participation`, `assignment_history` | 프로젝트·발주처 목록만 제공 | 기준일별 참여 인원·직무 조회 |
@@ -17,7 +17,7 @@
 | URQ011 동료 평가 | `peer_evaluation`, `project_participation` | 설계 반영 | 동일 프로젝트·자기 평가 금지 검증 |
 | URQ012 PM 평가 | `pm_evaluation`, `project_participation`, `assignment_history` | 설계 반영 | 해당 프로젝트 PM 직무 자격 검증 |
 | 추가 기능: 휴가 | `leave_type`, `leave_policy`, `leave_request`, `annual_leave_grant`, `annual_leave_usage` | 휴가 신청 전체 건수 조회 | 신청·승인·차감·취소, 프로젝트 공백 조회 |
-| 추가 기능: 정보 차단벽 | `client_competition` 및 기존 발주처·프로젝트·참여·직무수행이력·사원 | ERD·DDL·대표 탐지 SQL·데모 경쟁 3쌍과 위반 3건·테스트 | 투입 등록·수정 사전 경고, 인증된 경영진 전용 조회 |
+| 추가 기능: 정보 차단벽 | `client_competition` 및 기존 발주처·프로젝트·참여·직무수행이력·사원 | DDL·대표 탐지 SQL·데모 경쟁 3쌍과 위반 3건·경영진 전용 웹 조회·테스트 | 투입 등록·수정 사전 경고 |
 
 ## 데이터 해석
 

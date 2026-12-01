@@ -18,7 +18,8 @@ services:
   app:
     build: .
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      WORKFORCE_DEMO_PASSWORD: ${WORKFORCE_DEMO_PASSWORD:-}
       DB_URL: jdbc:postgresql://db:5432/workforce
       DB_USERNAME: ${DB_USERNAME:-workforce}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}

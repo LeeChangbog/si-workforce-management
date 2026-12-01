@@ -28,15 +28,15 @@ INSERT INTO employee (employee_id, employee_name, resident_no, education,
 ('COI007', '가상개발자07', 'FAKE-COI007', '학사', DATE '2025-01-01', 'demo_coi007', 'DEMO-NOT-A-LOGIN-HASH', 'DEV'),
 ('COI008', '가상개발자08', 'FAKE-COI008', '학사', DATE '2025-01-01', 'demo_coi008', 'DEMO-NOT-A-LOGIN-HASH', 'DEV'),
 ('COI009', '가상개발자09', 'FAKE-COI009', '학사', DATE '2025-01-01', 'demo_coi009', 'DEMO-NOT-A-LOGIN-HASH', 'DEV'),
-('COI-MGMT01', '가상경영진01', 'FAKE-COI-MGMT01', '학사', DATE '2025-01-01', 'demo_coi_mgmt01', 'DEMO-NOT-A-LOGIN-HASH', 'NONDEV');
+('COI-MGMT01', '가상경영진01', 'FAKE-COI-MGMT01', '학사', DATE '2025-01-01', 'demo_coi_mgmt01', 'DEMO-NOT-A-LOGIN-HASH', 'MGMT');
 
 INSERT INTO developer (employee_id, tech_grade) VALUES
 ('COI001', 'SENIOR'), ('COI002', 'SENIOR'), ('COI003', 'SENIOR'),
 ('COI004', 'SENIOR'), ('COI005', 'SENIOR'), ('COI006', 'SENIOR'),
 ('COI007', 'SENIOR'), ('COI008', 'SENIOR'), ('COI009', 'SENIOR');
 
-INSERT INTO non_developer (employee_id, department_name)
-VALUES ('COI-MGMT01', '경영관리');
+INSERT INTO management_employee (employee_id, duty_area)
+VALUES ('COI-MGMT01', '경영기획');
 
 INSERT INTO employee_role (emp_role_id, granted_on, employee_id, role_id) VALUES
 (740001, DATE '2026-01-01', 'COI001', 'EMPLOYEE'),
@@ -51,13 +51,22 @@ INSERT INTO employee_role (emp_role_id, granted_on, employee_id, role_id) VALUES
 (740010, DATE '2026-01-01', 'COI-MGMT01', 'EMPLOYEE'),
 (740011, DATE '2026-01-01', 'COI-MGMT01', 'MANAGEMENT');
 
-INSERT INTO project (project_id, project_name, start_on, end_on, project_status, client_id) VALUES
-(710001, 'A은행 차세대', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700001),
-(710002, 'B은행 모바일', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700002),
-(710003, 'C보험 청구', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700003),
-(710004, 'D보험 계약', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700004),
-(710005, 'E물류 배송', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700005),
-(710006, 'F물류 창고', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700006);
+-- 프로젝트마다 발주처 소속 고객담당자 1명을 지정한다(V4).
+INSERT INTO client_contact (contact_id, contact_name, email, client_id) VALUES
+(750001, 'A은행 담당자', 'contact-a@example.invalid', 700001),
+(750002, 'B은행 담당자', 'contact-b@example.invalid', 700002),
+(750003, 'C보험 담당자', 'contact-c@example.invalid', 700003),
+(750004, 'D보험 담당자', 'contact-d@example.invalid', 700004),
+(750005, 'E물류 담당자', 'contact-e@example.invalid', 700005),
+(750006, 'F물류 담당자', 'contact-f@example.invalid', 700006);
+
+INSERT INTO project (project_id, project_name, start_on, end_on, project_status, client_id, contact_id) VALUES
+(710001, 'A은행 차세대', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700001, 750001),
+(710002, 'B은행 모바일', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700002, 750002),
+(710003, 'C보험 청구', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700003, 750003),
+(710004, 'D보험 계약', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700004, 750004),
+(710005, 'E물류 배송', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700005, 750005),
+(710006, 'F물류 창고', DATE '2026-01-01', DATE '2026-12-31', 'IN_PROGRESS', 700006, 750006);
 
 INSERT INTO project_participation (participation_id, employee_id, project_id) VALUES
 (720001, 'COI001', 710001), (720002, 'COI001', 710002),

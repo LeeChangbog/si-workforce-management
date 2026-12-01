@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title + ' 성능 비교 | SI 업무 관리'}">성능 비교</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 이동</a>
+<header class="site-header">
+    <div class="page-shell header-content">
+        <a class="brand brand-link" th:href="@{/}"><span class="brand-mark" aria-hidden="true">SI</span> 업무 관리</a>
+        <nav class="nav-links" aria-label="주요 화면">
+            <a th:href="@{/}">업무 현황</a>
+            <th:block th:replace="~{fragments/scenario-links :: links(${active})}"></th:block>
+        </nav>
+    </div>
+</header>
+<main id="main" class="page-shell">
+    <section class="page-intro" aria-labelledby="page-title">
+        <a th:href="@{/scenarios/{key}(key=${active})}">시나리오로 돌아가기</a>
+        <h1 id="page-title" th:text="${title + ' · ' + (after ? '성능 향상 후' : '성능 향상 전')}">성능 비교</h1>
+        <p class="intro-description" th:text="${active == 'competition'
+            ? '경쟁 관계에 있는 발주처의 프로젝트에 같은 개발자가 겹쳐 투입된 내역을 조회해요.'
+            : '조회 기간에 승인된 휴가와 프로젝트 투입이 겹치는 인력을 조회해요.'}"></p>
+        <nav class="perf-switch" aria-label="비교 단계">
+            <a th:href="@{/scenarios/{key}/performance/before(key=${active})}"
+               th:attr="aria-current=${after ? null : 'page'}">성능 향상 전</a>
+            <a th:href="@{/scenarios/{key}/performance/after(key=${active})}"
+               th:attr="aria-current=${after ? 'page' : null}">성능 향상 후</a>
+        </nav>
+    </section>
+
+    <form class="period-form"
+          th:action="@{/scenarios/{key}/performance/{phase}(key=${active},phase=${phase})} + '#result-title'"
+          method="get">
+        <input type="hidden" name="run" value="true">
+        <p th:if="${active == 'leave'}">비교 조회 기간 <strong th:text="${from + ' ~ ' + to}"></strong></p>
+        <button type="submit">조회</button>
+    </form>
+    <th:block th:if="${result != null}">
+        <th:block th:replace="~{fragments/scenario-result :: rows(${result}, '시연 DB 조회 결과',
+            '지금 실행한 조회예요. 인덱스 적용 전후를 같은 조건에서 측정한 값은 아래 실험 결과에서 확인할 수 있어요.')}"></th:block>
+        <details class="sql-panel scenario-disclosure">
+            <summary class="sql-heading">실행 SQL 보기</summary>
+            <p class="perf-detail" th:if="${active == 'leave'}">:from_at = 2026-01-01 00:00, :to_at = 2026-02-01 00:00</p>
+            <pre class="sql-block"><code th:text="${sql}"></code></pre>
+        </details>
+        <details class="scenario-disclosure">
+            <summary class="sql-heading contrast-heading">성능 실험 결과 및 실행계획 보기</summary>
+            <section class="content-panel" aria-labelledby="metrics-title">
+                <div class="section-heading"><h2 id="metrics-title">PostgreSQL 반복 실험 결과</h2></div>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th scope="col">측정 항목</th><th scope="col">적용 전 · V1~V4</th><th scope="col">적용 후 · V5</th></tr></thead>
+                        <tbody>
+                        <tr><th scope="row">실행 시간 중앙값</th>
+                            <td th:text="${before.median + ' ms'}"></td><td th:text="${optimized.median + ' ms'}"></td></tr>
+                        <tr><th scope="row">공유 버퍼 블록 · 적중 + 읽기</th>
+                            <td th:text="${before.buffers}"></td><td th:text="${optimized.buffers}"></td></tr>
+                        <tr><th scope="row">결과 행 수</th>
+                            <td th:text="${before.rows}"></td><td th:text="${optimized.rows}"></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="perf-detail">PostgreSQL <span th:text="${measurements['server']}"></span> ·
+                    직무수행이력 <span th:text="${measurements['assignments']}"></span>건 ·
+                    휴가신청 <span th:text="${measurements['leaveRequests']}"></span>건 ·
+                    예열 <span th:text="${measurements['warmups']}"></span>회 후
+                    <span th:text="${measurements['repetitions']}"></span>회 측정</p>
+                <p class="perf-detail">
+                    <code>EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)</code>로 별도 실험 DB에서 같은 쿼리의 실행 시간을 비교했어요.
+                    두 단계에서 결과 행의 내용도 일치했어요.
+                    <span th:if="${active == 'leave'}">조회 기간은 2026-01-01~2026-01-31이에요.</span>
+                </p>
+            </section>
+            <section class="scenario-info perf-method" aria-labelledby="method-title">
+                <h2 id="method-title">적용 기법과 기존 방식의 차이</h2>
+                <p th:if="${active == 'competition'}">적용 전에는 프로젝트를 순차 스캔하는 경로가 있었어요.
+                    V5는 발주처별 프로젝트와 참여별 투입 이력을 찾는 B-tree 인덱스를 추가했어요.
+                    적용 후 실행계획에는 프로젝트 Index Scan과 투입 이력 Index Only Scan이 나타났어요.</p>
+                <p th:if="${active == 'leave'}">적용 전에는 휴가신청 테이블을 순차 스캔했어요.
+                    V5는 승인 상태와 종료 시각을 앞에 둔 복합 B-tree 인덱스를 추가했어요.
+                    적용 후 실행계획은 이 인덱스를 사용해 조회 시작 전에 끝난 휴가를 일찍 걸러냈어요.</p>
+                <p>기존 PK·UNIQUE 인덱스는 두 단계에서 유지했어요. V5 인덱스는 조회 대상에 따라 사용되며 저장 공간과 쓰기 비용이 추가돼요.</p>
+                <details>
+                    <summary>V5에서 추가한 관련 인덱스 SQL</summary>
+                    <pre class="sql-block"><code th:text="${indexSql}"></code></pre>
+                </details>
+            </section>
+            <section class="sql-panel" aria-labelledby="plan-title">
+                <div class="sql-heading"><h2 id="plan-title" th:text="${after ? '적용 후 실행계획' : '적용 전 실행계획'}"></h2></div>
+                <p class="perf-detail">반복 실행 시간 (ms) <span th:text="${shown.samples}"></span></p>
+                <pre class="sql-block"><code th:text="${shown.plan}"></code></pre>
+            </section>
+        </details>
+    </th:block>
+</main>
+<footer class="page-shell site-footer">데이터베이스설계 팀 프로젝트 · SI 업무 관리</footer>
+</body>
+</html>

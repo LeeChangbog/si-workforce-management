@@ -206,6 +206,9 @@ class ClientCompetitionIntegrationTest {
         long id = IDS.incrementAndGet();
         jdbc.update("insert into client(client_id, client_name, business_no) values (?, ?, ?)",
                 id, "Competition client " + id, "CC-" + id);
+        // 담당자 번호를 발주처 번호와 같게 두어 프로젝트에서 바로 지정한다(V4).
+        jdbc.update("insert into client_contact(contact_id, contact_name, email, client_id) values (?, ?, ?, ?)",
+                id, "Competition contact " + id, "cc-" + id + "@example.invalid", id);
         return id;
     }
 
@@ -213,9 +216,9 @@ class ClientCompetitionIntegrationTest {
         long id = IDS.incrementAndGet();
         String name = "Competition project " + id;
         jdbc.update("""
-                insert into project(project_id, project_name, start_on, end_on, project_status, client_id)
-                values (?, ?, date '2026-01-01', date '2026-12-31', 'IN_PROGRESS', ?)
-                """, id, name, client);
+                insert into project(project_id, project_name, start_on, end_on, project_status, client_id, contact_id)
+                values (?, ?, date '2026-01-01', date '2026-12-31', 'IN_PROGRESS', ?, ?)
+                """, id, name, client, client);
         return new Project(id, name, client);
     }
 

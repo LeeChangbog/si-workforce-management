@@ -1,0 +1,18 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="links(active)">
+    <div class="scenario-menu">
+        <a th:href="@{/scenarios/competition}"
+           th:classappend="${active == 'competition'} ? 'nav-current'">시나리오 1 · 정보 차단벽</a>
+        <div class="scenario-submenu">
+            <a th:href="@{/scenarios/competition/performance/before}">성능 향상 전</a>
+            <a th:href="@{/scenarios/competition/performance/after}">성능 향상 후</a>
+        </div>
+    </div>
+    <div class="scenario-menu">
+        <a th:href="@{/scenarios/leave}"
+           th:classappend="${active == 'leave'} ? 'nav-current'">시나리오 2 · 휴가 중 투입</a>
+        <div class="scenario-submenu">
+            <a th:href="@{/scenarios/leave/performance/before}">성능 향상 전</a>
+            <a th:href="@{/scenarios/leave/performance/after}">성능 향상 후</a>
+        </div>
+    </div>
+</th:block>

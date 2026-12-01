@@ -1,4 +1,4 @@
--- PostgreSQL 17. Run on an empty business database after Flyway V1–V3.
+-- PostgreSQL 17. Run on an empty business database after Flyway V1–V4.
 -- All names, identifiers, contact details and employment records are fictional.
 BEGIN;
 
@@ -26,7 +26,7 @@ INSERT INTO employee (employee_id, employee_name, resident_no, education, hired_
 SELECT employee_id, '가상사원' || lpad(n::text, 3, '0'), 'DEMO-NO-ID-' || n,
        (ARRAY['학사', '학사', '석사', '전문학사'])[1 + (n - 1) % 4],
        hired_on, lower(employee_id), 'DEMO-LOGIN-DISABLED',
-       CASE WHEN n <= 70 THEN 'DEV' ELSE 'NONDEV' END
+       CASE WHEN n <= 70 THEN 'DEV' WHEN n <= 80 THEN 'MKT' WHEN n <= 90 THEN 'MGMT' ELSE 'RND' END
 FROM demo_staff ORDER BY n;
 
 INSERT INTO developer (employee_id, tech_grade)
@@ -34,10 +34,17 @@ SELECT employee_id, CASE WHEN tenure_years < 4 THEN 'JUNIOR'
                          WHEN tenure_years < 9 THEN 'MID' ELSE 'SENIOR' END
 FROM demo_staff WHERE n <= 70;
 
-INSERT INTO non_developer (employee_id, department_name)
-SELECT employee_id, CASE WHEN n <= 80 THEN '마케팅'
-                         WHEN n <= 90 THEN '경영관리' ELSE '연구개발' END
-FROM demo_staff WHERE n > 70;
+INSERT INTO marketing_employee (employee_id, marketing_channel)
+SELECT employee_id, (ARRAY['온라인', '오프라인', '제휴', 'B2B 영업'])[1 + n % 4]
+FROM demo_staff WHERE n BETWEEN 71 AND 80;
+
+INSERT INTO management_employee (employee_id, duty_area)
+SELECT employee_id, (ARRAY['회계', '인사', '총무'])[1 + n % 3]
+FROM demo_staff WHERE n BETWEEN 81 AND 90;
+
+INSERT INTO rnd_employee (employee_id, research_field)
+SELECT employee_id, (ARRAY['AI', '데이터 분석', '보안', '클라우드'])[1 + n % 4]
+FROM demo_staff WHERE n BETWEEN 91 AND 100;
 
 INSERT INTO employee_role (granted_on, employee_id, role_id)
 SELECT hired_on, employee_id, 'EMPLOYEE' FROM demo_staff
@@ -103,9 +110,11 @@ CROSS JOIN LATERAL (
     SELECT (DATE '2025-11-01' + (month_no - 1) * INTERVAL '1 month')::date + slot_no + 3 AS start_on
 ) dates;
 
-INSERT INTO project (project_name, start_on, end_on, project_status, client_id)
+-- 프로젝트마다 해당 발주처 소속 고객담당자 1명을 지정한다(첫 번째 담당자).
+INSERT INTO project (project_name, start_on, end_on, project_status, client_id, contact_id)
 SELECT p.project_name, p.start_on, p.end_on,
-       CASE WHEN p.end_on <= DATE '2026-11-20' THEN 'COMPLETED' ELSE 'IN_PROGRESS' END, c.client_id
+       CASE WHEN p.end_on <= DATE '2026-11-20' THEN 'COMPLETED' ELSE 'IN_PROGRESS' END, c.client_id,
+       (SELECT min(cc.contact_id) FROM client_contact cc WHERE cc.client_id = c.client_id)
 FROM demo_projects p JOIN client c ON c.business_no = p.client_code
 ORDER BY p.month_no, p.slot_no;
 
@@ -131,10 +140,27 @@ FROM demo_team t
 JOIN project_participation pp USING (project_id, employee_id)
 JOIN project p USING (project_id);
 
+-- 직무 변경 이력 시연: 완료된 프로젝트 10개에서 설계자가 투입 20일 뒤 프로그래머로 직무를 바꾼다.
+-- 기존 행은 투입종료일을 앞당기고, 새 직무는 다음 날부터 새 행으로 추가해 과거 이력을 보존한다.
+CREATE TEMP TABLE demo_role_change ON COMMIT DROP AS
+SELECT ah.assignment_id, ah.participation_id, ah.assigned_from, ah.assigned_to
+FROM assignment_history ah
+JOIN project_participation pp USING (participation_id)
+JOIN project p USING (project_id)
+WHERE ah.job_role_id = 'DESIGNER' AND p.project_status = 'COMPLETED'
+ORDER BY p.project_id
+LIMIT 10;
+
+UPDATE assignment_history ah SET assigned_to = rc.assigned_from + 19
+FROM demo_role_change rc WHERE ah.assignment_id = rc.assignment_id;
+
+INSERT INTO assignment_history (assigned_from, assigned_to, participation_id, job_role_id)
+SELECT assigned_from + 20, assigned_to, participation_id, 'PROGRAMMER' FROM demo_role_change;
+
 CREATE TEMP TABLE demo_reviewers ON COMMIT DROP AS
 SELECT target.participation_id AS target_id, pm.participation_id AS pm_id,
        peer.participation_id AS peer_id, p.end_on,
-       (SELECT min(contact_id) FROM client_contact cc WHERE cc.client_id = p.client_id) AS contact_id
+       p.contact_id
 FROM project p
 JOIN demo_team t ON t.project_id = p.project_id AND t.member_no > 0
 JOIN project_participation target ON target.project_id = p.project_id AND target.employee_id = t.employee_id
@@ -217,7 +243,8 @@ DO $$
 BEGIN
     IF (SELECT count(*) FROM employee) <> 100
         OR (SELECT count(*) FROM developer) <> 70
-        OR (SELECT count(*) FROM non_developer) <> 30
+        OR (SELECT count(*) FROM marketing_employee) + (SELECT count(*) FROM management_employee)
+           + (SELECT count(*) FROM rnd_employee) <> 30
         OR (SELECT count(*) FROM project) <> 120
         OR (SELECT count(*) FROM (
             SELECT date_trunc('month', start_on) FROM project

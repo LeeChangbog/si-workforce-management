@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>사원 로그인 | SI 업무 관리</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="page-shell login-shell">
+    <a th:href="@{/}">업무 현황으로 돌아가기</a>
+    <section class="page-intro" aria-labelledby="login-title">
+        <h1 id="login-title">사원 로그인</h1>
+        <p th:if="${param.error}" role="alert">로그인 아이디와 비밀번호를 확인해 주세요.</p>
+        <p th:if="${param.logout}" role="status">로그아웃했어요.</p>
+        <form class="period-form login-form" th:action="@{/login}" method="post">
+            <label for="username">로그인 아이디</label>
+            <input id="username" name="username" type="text" autocomplete="username" maxlength="50" required>
+            <label for="password">비밀번호</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button type="submit">로그인</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>
