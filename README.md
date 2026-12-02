@@ -2,6 +2,77 @@
 
 데이터베이스설계 수업의 SI 기업 사원·프로젝트·평가·휴가·경쟁 발주처 정보 차단벽 프로젝트입니다. IntelliJ IDEA에서 열어 실행할 수 있는 Spring Boot 기반을 제공합니다.
 
+## 팀원용 로컬 시연 실행
+
+GitHub에서 최신 ``main``을 내려받고, Docker Desktop을 실행한 다음 저장소 폴더에서 아래 순서로 진행합니다.
+
+### 1. 저장소 받기
+
+처음 내려받을 때는 다음 명령을 실행합니다. 이미 받은 팀원은 저장소에서 ``main``의 최신 변경을 받습니다.
+
+```powershell
+git clone https://github.com/LeeChangbog/si-workforce-management.git
+cd si-workforce-management
+```
+
+이미 저장소가 있는 경우 다음 명령을 실행합니다.
+
+```powershell
+git switch main
+git pull --ff-only origin main
+```
+
+### 2. PostgreSQL과 웹 서버 시작
+
+처음 실행할 때 아래 명령으로 로컬 ``.env``를 만듭니다. 기존 ``.env``가 있다면 현재 파일을 사용합니다.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+``.env``에서 ``DB_PASSWORD``를 자기 PC의 PostgreSQL에 사용할 비밀번호로 바꿉니다.
+``DB_USERNAME=workforce``은 그대로 두고 웹 로그인 설정은 4단계에서 추가합니다.
+
+```powershell
+docker compose up --build -d
+```
+
+[서버 상태](http://localhost:8080/actuator/health)가 ``UP``이면 테이블 생성이 완료된 상태입니다.
+PC에서 포트가 이미 사용 중이면 ``.env``의 ``APP_PORT`` 또는 ``DB_PORT``를 사용 가능한 값으로 바꿉니다.
+``APP_PORT``를 바꾼 경우 아래 주소의 ``8080``도 같은 값으로 바꿉니다.
+
+### 3. 팀 공통 시연 데이터 적재
+
+새 시연 DB에서 아래 명령을 한 번 실행합니다. 이미 같은 시연 데이터를 적재했다면 4단계로 넘어갑니다.
+
+```powershell
+docker compose exec -T db psql -U workforce -d workforce -v ON_ERROR_STOP=1 -f /demo/workforce_seed.sql
+```
+
+### 4. 공통 시연 계정 활성화 및 로그인
+
+``.env``에 아래 두 줄을 추가합니다. 모든 팀원이 같은 비밀번호로 로그인하려면 팀에서 별도로 전달받은 **동일한 시연 전용 비밀번호**를 넣습니다. PostgreSQL용 ``DB_PASSWORD``는 팀원별로 달라도 됩니다.
+
+```dotenv
+SPRING_PROFILES_ACTIVE=prod,demo-login
+WORKFORCE_DEMO_PASSWORD=팀에서_공유한_시연용_비밀번호로_교체
+```
+
+비밀번호는 최소 12자, UTF-8 최대 72바이트입니다. 아래 명령으로 앱 설정을 반영한 후 [로그인 화면](http://localhost:8080/login)에서 아이디 ``demo081``과 공통 시연 비밀번호를 입력합니다.
+
+```powershell
+docker compose up -d app
+```
+
+계정 활성화는 최초 한 번만 이루어집니다. 이미 활성화한 계정은 환경변수 값을 바꿔도 기존 웹 비밀번호를 사용합니다. 로그인 확인 후 ``.env``에서 위 두 줄을 지우고 ``docker compose up -d app``으로 다시 시작해도 로그인할 수 있습니다. IntelliJ로 실행할 때는 적재 후 실행 설정에 동일한 두 환경변수를 지정합니다.
+
+### 5. 시연 결과 확인
+
+- [대시보드](http://localhost:8080/)에서 직원 100명과 프로젝트 120건을 확인합니다.
+- [정보 차단벽](http://localhost:8080/scenarios/competition)에서 **조회**를 눌러 위반 3건을 확인합니다.
+- [휴가 중 투입](http://localhost:8080/scenarios/leave)에서 기본 기간인 2026년 1월로 **조회**하면 9건이 표시됩니다.
+- 두 시나리오 메뉴의 **성능 향상 전·후** 화면에서 조회 후 SQL과 실행계획을 펼쳐볼 수 있습니다.
+
 ## 현재 구현
 
 - Spring Boot 4.1.2, Java 21 호환 소스, Gradle Wrapper
@@ -49,21 +120,7 @@ DB_PASSWORD=실제_DB_비밀번호
 PORT=8080
 ```
 
-DB와 앱을 Docker로 함께 실행하려면 `.env.example`을 `.env`로 복사하고 비밀번호를 바꾼 뒤 실행합니다.
-
-```powershell
-Copy-Item .env.example .env
-docker compose up --build -d
-```
-
-앱이 시작되면 <http://localhost:8080/actuator/health>에서 상태가 `UP`인지 확인합니다.
-기본 DB 계정 `workforce`를 사용하는 새 시연 DB에서 아래 명령을 한 번 실행합니다.
-
-```powershell
-docker compose exec -T db psql -U workforce -d workforce -v ON_ERROR_STOP=1 -f /demo/workforce_seed.sql
-```
-
-<http://localhost:8080>의 대시보드에서 적재 결과를 확인합니다. PostgreSQL 데이터는 Docker 볼륨에 저장되므로 컨테이너를 다시 시작해도 유지됩니다.
+Docker로 팀 시연 환경을 처음 구성하는 경우 [팀원용 로컬 시연 실행](#팀원용-로컬-시연-실행)을 따릅니다.
 
 서버의 컨테이너 실행 환경과 PostgreSQL이 있으면 같은 이미지를 배포할 수 있습니다. 외부 서버 배포는 진행하지 않았습니다. 외부 배포 시 HTTPS와 계정 발급·회수 절차를 구성하세요.
 
@@ -80,14 +137,6 @@ psql -h 127.0.0.1 -p 5432 -U workforce -d workforce -v ON_ERROR_STOP=1 -f src/ma
 - 보고까지 가능한 종료 프로젝트의 PM을 제외한 각 참여자에게 고객·PM·동료 평가를 넣습니다. 평가마다 업무수행과 커뮤니케이션 항목을 기록합니다.
 - 2026년 1월 1일 기준으로 전 직원에게 연차를 1회 부여합니다. 시연용 사내 정책은 기본 15일에 만 3년 근속부터 2년마다 1일씩 가산하며, 최대 25일로 제한합니다. 1일은 480분입니다.
 - 시연 쿼리에서 정보 차단벽 위반 3건을 조회할 수 있습니다. 별도의 소규모 `client_competition_demo.sql`은 다른 빈 DB에 사용합니다.
-
-## 시연용 경영진 로그인
-
-1. PostgreSQL에 시연 데이터를 먼저 적재합니다.
-2. 기존 프로필에 `demo-login`을 추가합니다. Docker Compose에서는 로컬 `.env`에 `SPRING_PROFILES_ACTIVE=prod,demo-login`과 `WORKFORCE_DEMO_PASSWORD`를 설정하고 `docker compose up -d app`을 실행합니다. IntelliJ에서는 같은 환경변수를 실행 설정에 넣고 앱을 재시작합니다.
-3. `/login`에서 `demo081`과 설정한 비밀번호로 로그인합니다. 비밀번호는 최소 12자, UTF-8 최대 72바이트입니다. 활성화 후 환경변수에서 비밀번호와 `demo-login` 프로필을 제거하고 앱을 재시작해도 로그인은 유지됩니다.
-
-앱은 가상 사번 `DEMO081`의 초기 비밀번호 표시값을 BCrypt 해시로 한 번만 바꿉니다. 팀원마다 자신의 로컬 DB와 비밀번호를 사용합니다.
 
 V3에서 올린 DB의 기존 프로젝트 담당자는 미지정(NULL)으로 남습니다. 팀이 실제 매핑을 확정하면 해당 발주처 소속 고객담당자를 지정할 수 있습니다. 신규 시연 프로젝트에는 담당자를 적재합니다.
 
